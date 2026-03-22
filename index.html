@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyRetroIndiaTV - 70s 80s 90s 00s Nostalgia</title>
+    <style>
+        /* THE UI DESIGN */
+        body {
+            background: #121212;
+            color: #eee;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .tv-wrapper {
+            position: relative;
+            width: 900px;
+            height: 650px;
+            background: #4a3728; /* Old Indian TV Wood finish */
+            border: 12px solid #33261c;
+            border-radius: 40px;
+            padding: 20px;
+            box-shadow: 0 0 100px rgba(0,0,0,0.9), inset 0 0 20px #000;
+            display: flex;
+            flex-direction: row;
+        }
+
+        /* The CRT Screen */
+        .screen-container {
+            position: relative;
+            flex: 3;
+            background: #000;
+            border-radius: 50px;
+            border: 20px solid #222;
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(0,0,0,1);
+        }
+
+        /* CRT Effects */
+        .scanlines {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .static-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://media.giphy.com/media/oEI9uWUicG3Pq/giphy.gif');
+            opacity: 0.15;
+            display: none;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        iframe {
+            width: 130%;
+            height: 130%;
+            margin-left: -15%;
+            margin-top: -10%;
+            border: none;
+            pointer-events: none; /* Make it feel like a TV, not a web player */
+        }
+
+        /* Right Control Panel */
+        .controls {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            background: #3d2b1f;
+            border-radius: 0 30px 30px 0;
+            margin-left: 10px;
+            border-left: 5px solid #222;
+        }
+
+        .brand-name {
+            font-weight: bold;
+            color: #d4af37;
+            font-size: 24px;
+            text-shadow: 1px 1px 2px #000;
+            font-style: italic;
+        }
+
+        .dial-label { font-size: 12px; margin-bottom: 5px; color: #aaa; }
+
+        .knob {
+            width: 60px; height: 60px;
+            background: radial-gradient(#444, #111);
+            border: 4px solid #666;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 5px #000;
+        }
+        .knob:active { transform: rotate(30deg); }
+
+        .era-selector button, .cat-selector button {
+            width: 100%;
+            padding: 8px;
+            margin: 3px 0;
+            background: #222;
+            color: #fbca03;
+            border: 1px solid #555;
+            font-family: 'Courier New';
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .era-selector button.active { background: #fbca03; color: #000; font-weight: bold; }
+
+        .power-btn {
+            width: 40px; height: 40px;
+            background: #800;
+            border-radius: 50%;
+            border: 3px solid #333;
+            cursor: pointer;
+        }
+        .power-on { background: #f00; box-shadow: 0 0 10px #f00; }
+
+        .instruction { margin-top: 20px; color: #777; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+    <div class="tv-wrapper">
+        <div class="screen-container">
+            <div class="static-overlay" id="static"></div>
+            <div class="scanlines"></div>
+            <div id="player"></div>
+        </div>
+
+        <div class="controls">
+            <div class="brand-name">CROWN</div> <!-- Nostalgic Indian TV Brand -->
+            
+            <div class="era-selector">
+                <div class="dial-label">CHOOSE ERA</div>
+                <button onclick="setEra('70s')" id="btn70s">1970s</button>
+                <button onclick="setEra('80s')" id="btn80s">1980s</button>
+                <button onclick="setEra('90s')" id="btn90s" class="active">1990s</button>
+                <button onclick="setEra('00s')" id="btn00s">2000s</button>
+            </div>
+
+            <div class="cat-selector">
+                <div class="dial-label">CATEGORY</div>
+                <button onclick="setCategory('shows')">SHOWS</button>
+                <button onclick="setCategory('ads')">ADS</button>
+                <button onclick="setCategory('music')">MUSIC</button>
+                <button onclick="setCategory('sports')">SPORTS</button>
+            </div>
+
+            <div style="text-align:center">
+                <div class="knob" onclick="changeChannel()"></div>
+                <div class="dial-label" style="margin-top:5px">CHANNEL</div>
+            </div>
+
+            <div>
+                <div class="power-btn" id="powerBtn" onclick="togglePower()"></div>
+                <div class="dial-label" style="margin-top:5px">POWER</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="instruction">Click the "Channel" knob to change video. Turn on "Power" if screen is black.</div>
+
+    <script>
+        // THE DATABASE: Indian YouTube IDs
+        const content = {
+            '70s': {
+                'shows': ['Z6L2f_t7mF8', 'qYvSFr4k_C4'], // Satyajit Ray, DD Classic
+                'ads': ['qI3_yI69tA8'], // Old 70s ads
+                'music': ['hX9U-D_pM-8', 'L3S_o0B17uE'], // Kishore Kumar, RD Burman
+                'sports': ['6m86qG_O-Y8'] // 71 Cricket
+            },
+            '80s': {
+                'shows': ['m_CAtS-vO98', '5UuW6-S_C7U', 'n0vIUn_XbXc'], // Mahabharat, Malgudi Days, Hum Log
+                'ads': ['X6_m_vYmY7E', '8O1j79Y2fG0'], // Nirma, Bajaj
+                'music': ['YmY6oW_2j8M', 'v-Lp-wKIsL8'], // Nazia Hassan, 80s hits
+                'sports': ['Yv8E753kE2s'] // 1983 World Cup
+            },
+            '90s': {
+                'shows': ['3S968D25_uI', 'X77G8_mYv-A', 'Y_7qSnyuTdw', 'M6i-p70_P5c'], // Shaktimaan, Dekh Bhai Dekh, Zee Horror, Jungle Book
+                'ads': ['8_9p_f5YI3I', '0C2x0U6ZfLw', 'U_36_mI6_w0'], // Cadbury, Dhara, Pepsi
+                'music': ['L_oM1L5v03g', 'vWvR8f-p-I4'], // 90s Bollywood, Alisha Chinai
+                'sports': ['zV_fC3Xq-b0', 'lZ8mG8L8_E4'] // Sachin 1998, 1996 WC
+            },
+            '00s': {
+                'shows': ['9p8TzXnK9_k', 'N0L5I3_v_x0', 'K0Y-S-u_yI0'], // Sarabhai, Kyunki, Roadies
+                'ads': ['0_3W_V-N7L8'], // 2000s ads
+                'music': ['f_S-S8vN-P8'], // Himesh Reshammiya era
+                'sports': ['3A3_mYvK-q4'] // 2007 T20 World Cup
+            }
+        };
+
+        let currentEra = '90s';
+        let currentCat = 'shows';
+        let isPowerOn = true;
+        let player;
+
+        // Load YouTube API
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                videoId: content[currentEra][currentCat][0],
+                playerVars: { 
+                    'autoplay': 1, 'controls': 0, 'showinfo': 0, 'modestbranding': 1, 'rel': 0, 'iv_load_policy': 3 
+                },
+                events: { 'onReady': onPlayerReady }
+            });
+        }
+
+        function onPlayerReady(event) {
+            if(isPowerOn) event.target.playVideo();
+        }
+
+        function changeChannel() {
+            if(!isPowerOn) return;
+            
+            // Show Static effect
+            document.getElementById('static').style.display = 'block';
+            
+            setTimeout(() => {
+                const list = content[currentEra][currentCat];
+                const randomId = list[Math.floor(Math.random() * list.length)];
+                player.loadVideoById(randomId);
+                document.getElementById('static').style.display = 'none';
+            }, 600);
+        }
+
+        function setEra(era) {
+            currentEra = era;
+            // Update UI buttons
+            document.querySelectorAll('.era-selector button').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn' + era).classList.add('active');
+            changeChannel();
+        }
+
+        function setCategory(cat) {
+            currentCat = cat;
+            changeChannel();
+        }
+
+        function togglePower() {
+            isPowerOn = !isPowerOn;
+            const btn = document.getElementById('powerBtn');
+            const iframe = document.getElementById('player');
+            
+            if(isPowerOn) {
+                btn.classList.add('power-on');
+                iframe.style.opacity = '1';
+                player.playVideo();
+            } else {
+                btn.classList.remove('power-on');
+                iframe.style.opacity = '0';
+                player.pauseVideo();
+            }
+        }
+    </script>
+</body>
+</html>
